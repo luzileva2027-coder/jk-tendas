@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>JK Tendas e Eventos — Gestão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%}
+body{background:#0A0A0A;color:#E8D8A0;font-family:'Outfit',sans-serif;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:#2A2200;border-radius:2px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useEffect } = React;
+
+// ══════════════════════════════════════
+//  🔑 CHAVE DA API — TROQUE AQUI
+// ══════════════════════════════════════
+const ANTHROPIC_API_KEY = "SUA_CHAVE_AQUI";
+// Exemplo: "sk-ant-api03-..."
+// Crie em: https://console.anthropic.com
+// ══════════════════════════════════════
+
+const G = "#C9A84C";
+const css = `
+  .app{min-height:100vh;background:#0A0A0A}
+  .header{background:linear-gradient(135deg,#111 0%,#1A1400 100%);padding:18px 16px 14px;border-bottom:1px solid #2A2200;position:relative;overflow:hidden}
+  .header::before{content:'';position:absolute;top:-50px;right:-30px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#C9A84C18 0%,transparent 70%)}
+  .htitle{font-family:'Playfair Display',serif;font-size:21px;color:#C9A84C;letter-spacing:1px}
+  .hsub{font-size:10px;color:#555;margin-top:2px;letter-spacing:2px;text-transform:uppercase}
+  .nav{background:#111;border-bottom:1px solid #2A2200;display:flex;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:100;box-shadow:0 2px 20px #C9A84C18}
+  .nav::-webkit-scrollbar{display:none}
+  .nb{flex:none;padding:13px 15px;background:none;border:none;color:#555;font-family:'Outfit',sans-serif;font-size:11px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;letter-spacing:.5px;text-transform:uppercase;transition:all .25s}
+  .nb.on{color:#C9A84C;border-bottom-color:#C9A84C;background:#C9A84C08}
+  .nb:hover:not(.on){color:#999}
+  .pg{padding:14px;max-width:600px;margin:0 auto}
+  .card{background:#161616;border:1px solid #2A2200;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 4px 20px #00000060}
+  .ctitle{font-family:'Playfair Display',serif;color:#C9A84C;font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .inp,.ta,.sel{width:100%;background:#0D0D0D;border:1px solid #2A2200;border-radius:8px;padding:10px 12px;color:#E8D8A0;font-family:'Outfit',sans-serif;font-size:14px;outline:none;transition:border-color .3s;margin-bottom:10px}
+  .inp:focus,.ta:focus,.sel:focus{border-color:#C9A84C}
+  .ta{resize:vertical;min-height:68px}
+  .sel option{background:#111}
+  .lbl{font-size:10px;color:#555;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;display:block}
+  .btn{background:linear-gradient(135deg,#C9A84C,#A87830);color:#0A0A0A;border:none;border-radius:8px;padding:11px 20px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .25s;letter-spacing:.5px}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px #C9A84C44}
+  .btn:active{transform:translateY(0)}
+  .btn-o{background:none;border:1px solid #C9A84C;color:#C9A84C;border-radius:8px;padding:8px 14px;font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;transition:all .25s}
+  .btn-o:hover{background:#C9A84C11}
+  .btn-g{background:linear-gradient(135deg,#1B5E20,#2E7D32);color:#A5D6A7}
+  .btn-r{background:linear-gradient(135deg,#8B0000,#5A0000);color:#FFB0B0}
+  .btn-sm{padding:7px 12px;font-size:11px}
+  .btn-w{width:100%}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .stat{background:#0D0D0D;border:1px solid #2A2200;border-radius:10px;padding:14px;text-align:center}
+  .snum{font-family:'Playfair Display',serif;font-size:26px;color:#C9A84C}
+  .slbl{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+  .li{background:#0D0D0D;border:1px solid #2A2200;border-radius:10px;padding:14px;margin-bottom:10px}
+  .lt{color:#C9A84C;font-weight:600;font-size:14px}
+  .ls{color:#555;font-size:12px;margin-top:3px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.5px}
+  .bg{background:#0A2A0A;color:#4CAF50;border:1px solid #1A4A1A}
+  .by{background:#2A2200;color:#C9A84C;border:1px solid #3A3200}
+  .br{background:#2A0A0A;color:#F44336;border:1px solid #4A1A1A}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .rows{display:flex;align-items:center;gap:8px}
+  .dvd{border:none;border-top:1px solid #2A2200;margin:12px 0}
+  .empty{text-align:center;padding:32px 16px;color:#333}
+  .ei{font-size:34px;margin-bottom:8px}
+
+  /* CAIXA */
+  .csaldo{background:linear-gradient(135deg,#1A1200,#0D0D0D);border:1px solid #C9A84C44;border-radius:12px;padding:20px;text-align:center;margin-bottom:14px}
+  .cv{font-family:'Playfair Display',serif;font-size:36px;margin-top:4px}
+  .mov{background:#0D0D0D;border-radius:8px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;border-left:3px solid transparent}
+  .mov-e{border-left-color:#4CAF50}
+  .mov-s{border-left-color:#F44336}
+
+  /* CALC */
+  .cdp{background:#0D0D0D;border:1px solid #2A2200;border-radius:10px;padding:16px;margin-bottom:12px;text-align:right}
+  .cex{color:#444;font-size:12px;min-height:17px}
+  .cval{font-family:'Playfair Display',serif;font-size:34px;color:#C9A84C;word-break:break-all}
+  .cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cb{background:#161616;border:1px solid #2A2200;border-radius:10px;padding:16px 8px;color:#E8D8A0;font-family:'Outfit',sans-serif;font-size:18px;font-weight:500;cursor:pointer;transition:all .2s;text-align:center;border:none}
+  .cb:hover{background:#1E1800;outline:1px solid #C9A84C}
+  .cb:active{transform:scale(.94)}
+  .cop{color:#C9A84C;font-size:20px}
+  .ceq{background:linear-gradient(135deg,#C9A84C,#A87830);color:#0A0A0A;font-weight:700}
+  .ceq:hover{background:linear-gradient(135deg,#F0D080,#C9A84C);outline:none}
+  .ccl{color:#F44336}
+
+  /* IA */
+  .iawrap{display:flex;flex-direction:column;height:calc(100vh - 200px)}
+  .iamsgs{flex:1;overflow-y:auto;padding-bottom:8px}
+  .iabub{max-width:86%;padding:11px 14px;border-radius:14px;font-size:13.5px;line-height:1.6;margin-bottom:10px;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .iabub.user{background:linear-gradient(135deg,#1A1200,#2A1E00);border:1px solid #3A2A00;color:#E8D8A0;margin-left:auto;border-bottom-right-radius:4px}
+  .iabub.ai{background:#141414;border:1px solid #2A2200;color:#D0C090;margin-right:auto;border-bottom-left-radius:4px}
+  .iabub.ai strong{color:#C9A84C}
+  .iarow{display:flex;gap:8px;padding-top:10px;border-top:1px solid #2A2200;margin-top:8px}
+  .iainp{flex:1;background:#0D0D0D;border:1px solid #2A2200;border-radius:10px;padding:11px 14px;color:#E8D8A0;font-family:'Outfit',sans-serif;font-size:14px;outline:none;resize:none}
+  .iainp:focus{border-color:#C9A84C}
+  .iasend{background:linear-gradient(135deg,#C9A84C,#A87830);border:none;border-radius:10px;width:44px;cursor:pointer;font-size:18px;transition:all .2s;flex-shrink:0;color:#0A0A0A;font-weight:700}
+  .iasend:hover{transform:scale(1.05)}
+  .iasend:disabled{opacity:.35;cursor:default;transform:none}
+  .chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;margin-bottom:12px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{background:#161616;border:1px solid #2A2200;border-radius:20px;padding:7px 13px;font-size:11px;color:#666;cursor:pointer;transition:all .2s;white-space:nowrap;font-family:'Outfit',sans-serif}
+  .chip:hover{border-color:#C9A84C;color:#C9A84C;background:#1A1200}
+  .dots{display:flex;gap:5px;align-items:center;padding:8px 4px}
+  .dot{width:7px;height:7px;background:#C9A84C;border-radius:50%;animation:boun .9s infinite}
+  .dot:nth-child(2){animation-delay:.2s}
+  .dot:nth-child(3){animation-delay:.4s}
+  @keyframes boun{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+  /* UPLOAD */
+  .uparea{border:2px dashed #2A2200;border-radius:10px;padding:24px;text-align:center;cursor:pointer;color:#444;font-size:13px;transition:all .3s}
+  .uparea:hover{border-color:#C9A84C;color:#C9A84C}
+
+  /* RECIBO */
+  .recibo{background:#F9F5E8;color:#111;border-radius:12px;padding:20px;font-size:13px}
+  .rtitle{font-family:'Playfair Display',serif;font-size:18px;color:#8B6914;text-align:center;margin-bottom:16px}
+  .rlinha{border-bottom:1px solid #ddd;padding:8px 0;display:flex;justify-content:space-between;gap:8px}
+  .rassin{margin-top:28px;border-top:1px solid #ccc;padding-top:12px;text-align:center;color:#777}
+
+  /* MODAL */
+  .mbg{position:fixed;inset:0;background:#000000DD;z-index:200;overflow-y:auto;padding:16px}
+  .min{max-width:480px;margin:20px auto}
+
+  /* NOTIF */
+  .notif{position:fixed;top:16px;right:12px;z-index:999;background:#1A1200;border:1px solid #C9A84C;border-radius:10px;padding:12px 16px;color:#C9A84C;font-size:13px;max-width:240px;animation:sIn .3s ease;box-shadow:0 8px 30px #C9A84C22}
+  @keyframes sIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+`;
+
+// ── CALCULADORA ──
+function Calc() {
+  const [val, setVal] = useState("0");
+  const [expr, setExpr] = useState("");
+  const [fresh, setFresh] = useState(true);
+
+  const num = n => { if(fresh){setVal(String(n));setFresh(false);}else setVal(v=>v==="0"?String(n):v+n); };
+  const op  = o => { setExpr(val+" "+o); setFresh(true); };
+  const dot = () => { if(fresh){setVal("0.");setFresh(false);return;} if(!val.includes("."))setVal(v=>v+"."); };
+  const eq  = () => {
+    try{
+      const full=expr+" "+val;
+      // eslint-disable-next-line no-new-func
+      const r=Math.round(new Function("return "+full.replace(/×/g,"*").replace(/÷/g,"/"))() *100)/100;
+      setVal(String(r)); setExpr(full+" ="); setFresh(true);
+    }catch{setVal("Erro");setExpr("");setFresh(true);}
+  };
+  const clr = () => {setVal("0");setExpr("");setFresh(true);};
+  const bk  = () => setVal(v=>v.length<=1?"0":v.slice(0,-1));
+  const pm  = () => setVal(v=>String(parseFloat(v)*-1));
+  const pct = () => setVal(v=>String(parseFloat(v)/100));
+
+  const rows=[
+    [{l:"C",a:clr,c:"ccl"},{l:"+/−",a:pm},{l:"%",a:pct},{l:"÷",a:()=>op("÷"),c:"cop"}],
+    [{l:"7",a:()=>num("7")},{l:"8",a:()=>num("8")},{l:"9",a:()=>num("9")},{l:"×",a:()=>op("×"),c:"cop"}],
+    [{l:"4",a:()=>num("4")},{l:"5",a:()=>num("5")},{l:"6",a:()=>num("6")},{l:"−",a:()=>op("-"),c:"cop"}],
+    [{l:"1",a:()=>num("1")},{l:"2",a:()=>num("2")},{l:"3",a:()=>num("3")},{l:"+",a:()=>op("+"),c:"cop"}],
+    [{l:"⌫",a:bk},{l:"0",a:()=>num("0")},{l:".",a:dot},{l:"=",a:eq,c:"ceq"}],
+  ];
+  return (
+    <div className="card">
+      <div className="ctitle">🧮 Calculadora</div>
+      <div className="cdp">
+        <div className="cex">{expr||" "}</div>
+        <div className="cval">{val}</div>
+      </div>
+      <div className="cgrid">
+        {rows.flat().map((b,i)=>(
+          <button key={i} className={`cb ${b.c||""}`} onClick={b.a}>{b.l}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── CAIXA ──
+function Caixa({notify}) {
+  const [movs,setMovs]=useState([]);
+  const [tipo,setTipo]=useState("entrada");
+  const [desc,setDesc]=useState("");
+  const [valor,setValor]=useState("");
+  const E=movs.filter(m=>m.tipo==="entrada").reduce((s,m)=>s+m.valor,0);
+  const S=movs.filter(m=>m.tipo==="saida").reduce((s,m)=>s+m.valor,0);
+  const saldo=E-S;
+  const add=()=>{
+    if(!valor||isNaN(valor))return notify("Informe um valor válido");
+    setMovs([{id:Date.now(),tipo,desc:desc||(tipo==="entrada"?"Entrada":"Saída"),valor:parseFloat(valor),hora:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})},...movs]);
+    setDesc("");setValor("");
+    notify(tipo==="entrada"?"Entrada registrada!":"Saída registrada!");
+  };
+  return <>
+    <div className="csaldo">
+      <div style={{fontSize:10,color:"#555",letterSpacing:2,textTransform:"uppercase"}}>Saldo do Caixa</div>
+      <div className="cv" style={{color:saldo>=0?"#C9A84C":"#F44336"}}>R$ {saldo.toFixed(2)}</div>
+      <div className="g2" style={{marginTop:14}}>
+        <div><div style={{fontSize:10,color:"#555",textTransform:"uppercase",letterSpacing:1}}>Entradas</div><div style={{color:"#4CAF50",fontSize:16,fontWeight:600,marginTop:2}}>R$ {E.toFixed(2)}</div></div>
+        <div><div style={{fontSize:10,color:"#555",textTransform:"uppercase",letterSpacing:1}}>Saídas</div><div style={{color:"#F44336",fontSize:16,fontWeight:600,marginTop:2}}>R$ {S.toFixed(2)}</div></div>
+      </div>
+    </div>
+    <div className="card">
+      <div className="ctitle">💳 Novo Movimento</div>
+      <div className="g2" style={{marginBottom:10}}>
+        <button className={tipo==="entrada"?"btn btn-g":"btn-o"} onClick={()=>setTipo("entrada")}>▲ Entrada</button>
+        <button className={tipo==="saida"?"btn btn-r":"btn-o"} onClick={()=>setTipo("saida")}>▼ Saída</button>
+      </div>
+      <label className="lbl">Valor (R$)</label>
+      <input className="inp" type="number" inputMode="decimal" placeholder="0,00" value={valor} onChange={e=>setValor(e.target.value)} style={{fontSize:20,fontWeight:600,color:tipo==="entrada"?"#4CAF50":"#F44336"}}/>
+      <label className="lbl">Descrição</label>
+      <input className="inp" placeholder="" value={desc} onChange={e=>setDesc(e.target.value)}/>
+      <button className="btn btn-w" onClick={add}>Registrar</button>
+    </div>
+    <div className="card">
+      <div className="ctitle">📜 Movimentos</div>
+      {movs.length===0&&<div className="empty"><div className="ei">📭</div>Nenhum movimento ainda</div>}
+      {movs.map(m=>(
+        <div key={m.id} className={`mov mov-${m.tipo==="entrada"?"e":"s"}`}>
+          <div><div style={{fontSize:13,fontWeight:600,color:"#E8D8A0"}}>{m.desc}</div><div style={{fontSize:11,color:"#444",marginTop:2}}>{m.hora}</div></div>
+          <div style={{textAlign:"right"}}>
+            <div style={{fontSize:16,fontWeight:700,color:m.tipo==="entrada"?"#4CAF50":"#F44336"}}>{m.tipo==="entrada"?"+":"−"} R$ {m.valor.toFixed(2)}</div>
+            <button style={{background:"none",border:"none",color:"#333",cursor:"pointer",fontSize:11}} onClick={()=>setMovs(movs.filter(x=>x.id!==m.id))}>✕</button>
+          </div>
+        </div>
+      ))}
+      {movs.length>0&&<button className="btn-o btn-sm btn-w" style={{marginTop:8,color:"#444",borderColor:"#222"}} onClick={()=>{if(window.confirm("Zerar o caixa?"))setMovs([])}}>Zerar Caixa</button>}
+    </div>
+  </>;
+}
+
+// ── IA PREÇOS ──
+const CHIPS=["Quanto cobram por tenda 5x5?","Preço médio de locação para festa","Laterais: quanto cobrar?","Concorrentes em Brasília/DF","Como precificar evento corporativo?","Tenda 10x10: valor de mercado","Tabela de preços para casamento","Devo dar desconto para cliente fiel?"];
+const SYS=`Você é consultor especialista em precificação e estratégia de mercado para empresas de locação de tendas e estruturas para eventos no Brasil, especialmente Brasília/DF e Goiás (Luziânia). Ajuda o Herbert da JK Tendas e Eventos a: pesquisar preços de concorrentes, definir estratégia competitiva, identificar diferenciais, sugerir tabelas de preços, analisar oportunidades. Seja direto, prático, use R$. Use **negrito** para valores e itens importantes. Quando citar preços, deixe claro que são estimativas de mercado.`;
+
+function IAPrecos() {
+  const [msgs,setMsgs]=useState([{role:"ai",text:"Olá, Herbert! 👋 Sou sua **IA de Preços**.\n\nPesquiso preços de concorrentes, monto tabelas e defino estratégia competitiva para a **JK Tendas**.\n\nO que quer saber?"}]);
+  const [inp,setInp]=useState("");
+  const [load,setLoad]=useState(false);
+  const bot=useRef(null);
+  useEffect(()=>{bot.current?.scrollIntoView({behavior:"smooth"});},[msgs,load]);
+
+  const send=async(txt)=>{
+    const q=(txt||inp).trim();
+    if(!q||load)return;
+    setInp("");
+    const next=[...msgs,{role:"user",text:q}];
+    setMsgs(next);
+    setLoad(true);
+
+    if(ANTHROPIC_API_KEY==="SUA_CHAVE_AQUI"){
+      setTimeout(()=>{
+        setMsgs(p=>[...p,{role:"ai",text:"⚠️ **Chave de API não configurada.**\n\nAbra o arquivo `index.html` e substitua `SUA_CHAVE_AQUI` pela sua chave em:\nhttps://console.anthropic.com\n\nApós configurar, a IA funcionará normalmente!"}]);
+        setLoad(false);
+      },600);
+      return;
+    }
+
+    try{
+      const history=next.map(m=>({role:m.role==="ai"?"assistant":"user",content:m.text}));
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-api-key":ANTHROPIC_API_KEY,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:SYS,messages:history})
+      });
+      const data=await res.json();
+      const reply=data.content?.[0]?.text||"Erro ao obter resposta.";
+      setMsgs(p=>[...p,{role:"ai",text:reply}]);
+    }catch{
+      setMsgs(p=>[...p,{role:"ai",text:"⚠️ Erro de conexão. Verifique a chave e tente novamente."}]);
+    }
+    setLoad(false);
+  };
+
+  const fmt=txt=>{
+    const parts=txt.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((p,i)=>p.startsWith("**")?<strong key={i}>{p.slice(2,-2)}</strong>:p);
+  };
+
+  return (
+    <div>
+      <div className="card" style={{background:"linear-gradient(135deg,#1A1200,#0D0D0D)",borderColor:"#C9A84C33",marginBottom:14}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <div style={{fontSize:28}}>🤖</div>
+          <div>
+            <div style={{fontFamily:"'Playfair Display',serif",color:"#C9A84C",fontSize:15}}>IA de Inteligência de Preços</div>
+            <div style={{fontSize:11,color:"#555",marginTop:2}}>Pesquise concorrentes · Defina sua tabela</div>
+          </div>
+        </div>
+      </div>
+      <div className="iawrap">
+        <div className="iamsgs">
+          <div className="chips">
+            {CHIPS.map((c,i)=><button key={i} className="chip" onClick={()=>send(c)}>{c}</button>)}
+          </div>
+          {msgs.map((m,i)=>(
+            <div key={i} className={`iabub ${m.role}`}>
+              {m.role==="ai"&&<div style={{fontSize:10,color:"#C9A84C55",marginBottom:4,letterSpacing:1}}>IA JK TENDAS</div>}
+              {m.text.split("\n").map((l,j)=><span key={j}>{fmt(l)}{j<m.text.split("\n").length-1&&<br/>}</span>)}
+            </div>
+          ))}
+          {load&&<div className="iabub ai"><div style={{fontSize:10,color:"#C9A84C55",marginBottom:6,letterSpacing:1}}>IA JK TENDAS</div><div className="dots"><div className="dot"/><div className="dot"/><div className="dot"/></div></div>}
+          <div ref={bot}/>
+        </div>
+        <div className="iarow">
+          <textarea className="iainp" rows={1} placeholder="Pergunte sobre preços, concorrentes..." value={inp}
+            onChange={e=>setInp(e.target.value)}
+            onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}}/>
+          <button className="iasend" onClick={()=>send()} disabled={load||!inp.trim()}>➤</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── APP ──
+function App() {
+  const [tab,setTab]=useState("dash");
+  const [cli,setCli]=useState([]);
+  const [con,setCon]=useState([]);
+  const [est,setEst]=useState([]);
+  const [alm,setAlm]=useState([]);
+  const [fot,setFot]=useState([]);
+  const [notif,setNotif]=useState(null);
+  const [modal,setModal]=useState(null);
+  const [mdata,setMdata]=useState(null);
+  const [fCli,setFCli]=useState({nome:"",tel:"",end:""});
+  const [fCon,setFCon]=useState({cliId:"",local:"",data:"",tendas:"",valor:"",obs:""});
+  const [fEst,setFEst]=useState({nome:"",qtd:"",min:"",status:"ok",obs:""});
+  const [fAlm,setFAlm]=useState({desc:"",dh:""});
+
+  const notify=msg=>{setNotif(msg);setTimeout(()=>setNotif(null),2800);};
+  const totalT=est.reduce((s,e)=>s+Number(e.qtd||0),0);
+
+  const TABS=[
+    {id:"dash",l:"📊 Painel"},
+    {id:"caixa",l:"💵 Caixa"},
+    {id:"calc",l:"🧮 Calc"},
+    {id:"ia",l:"🤖 IA Preços"},
+    {id:"clis",l:"👤 Clientes"},
+    {id:"cons",l:"📋 Contratos"},
+    {id:"ests",l:"🏕️ Estoque"},
+    {id:"alms",l:"⏰ Alarmes"},
+    {id:"fots",l:"📸 Fotos"},
+    {id:"rec",l:"🧾 Recibo"},
+  ];
+
+  return (
+    <div className="app">
+      <style>{css}</style>
+      {notif&&<div className="notif">✅ {notif}</div>}
+
+      {modal==="recibo"&&mdata&&(
+        <div className="mbg">
+          <div className="min">
+            <div className="recibo">
+              <div className="rtitle">🏕️ JK Tendas e Eventos<br/><span style={{fontSize:12,color:"#888"}}>RECIBO DE LOCAÇÃO</span></div>
+              {[["Cliente",mdata.cli],["Local",mdata.local],["Data do Evento",mdata.data],["Tendas / Estrutura",mdata.tendas],["Observações",mdata.obs]].map(([k,v])=>(
+                <div key={k} className="rlinha"><span>{k}:</span><strong>{v||"—"}</strong></div>
+              ))}
+              <div className="rlinha"><span>Valor Total:</span><strong style={{color:"#8B6914",fontSize:16}}>R$ {Number(mdata.valor||0).toFixed(2)}</strong></div>
+              <div style={{margin:"14px 0 8px",fontWeight:600,fontSize:13}}>Forma de Pagamento:</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
+                {["Dinheiro","PIX","Cartão Crédito","Cartão Débito"].map(p=>(
+                  <label key={p} style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",fontSize:13}}>
+                    <input type="checkbox" style={{accentColor:"#8B6914"}}/> {p}
+                  </label>
+                ))}
+              </div>
+              <div className="rassin">
+                <div>_________________________________</div>
+                <div style={{marginTop:6,fontSize:13}}>Assinatura do Cliente</div>
+                <div style={{marginTop:10,fontSize:11}}>Herbert · JK Tendas e Eventos · (61) 99800-0144</div>
+              </div>
+            </div>
+            <button className="btn btn-w" style={{marginTop:12}} onClick={()=>setModal(null)}>Fechar</button>
+          </div>
+        </div>
+      )}
+
+      <div className="header">
+        <div className="htitle">🏕️ JK Tendas e Eventos</div>
+        <div className="hsub">Sistema de Gestão Operacional</div>
+      </div>
+
+      <nav className="nav">
+        {TABS.map(t=><button key={t.id} className={`nb${tab===t.id?" on":""}`} onClick={()=>setTab(t.id)}>{t.l}</button>)}
+      </nav>
+
+      <div className="pg">
+
+        {/* DASHBOARD */}
+        {tab==="dash"&&<>
+          <div className="g3" style={{marginBottom:14}}>
+            <div className="stat"><div className="snum">{cli.length}</div><div className="slbl">Clientes</div></div>
+            <div className="stat"><div className="snum">{con.filter(c=>c.status==="confirmado").length}</div><div className="slbl">Ativos</div></div>
+            <div className="stat"><div className="snum">{totalT}</div><div className="slbl">Tendas</div></div>
+          </div>
+          <div className="card">
+            <div className="ctitle">📅 Próximos Eventos</div>
+            {con.filter(c=>c.status!=="cancelado").length===0
+              ?<div className="empty"><div className="ei">📭</div>Nenhum evento cadastrado</div>
+              :con.filter(c=>c.status!=="cancelado").map(c=>{const cl=cli.find(x=>x.id===c.cliId);return(
+                <div key={c.id} className="li">
+                  <div className="row"><div><div className="lt">{cl?.nome||"—"}</div><div className="ls">📍 {c.local} · 📅 {c.data}</div><div className="ls">🏕️ {c.tendas} · 💰 R$ {c.valor}</div></div>
+                  <span className={`badge ${c.status==="confirmado"?"bg":"by"}`}>{c.status}</span></div>
+                </div>);})}
+          </div>
+          <div className="card">
+            <div className="ctitle">⚠️ Alertas Estoque</div>
+            {est.filter(e=>e.status!=="ok").length===0
+              ?<div style={{color:"#4CAF50",fontSize:13}}>✅ Estoque sem alertas</div>
+              :est.filter(e=>e.status!=="ok").map(e=>(
+                <div key={e.id} className="li" style={{borderColor:"#4A1A1A"}}>
+                  <div className="row"><div><div className="lt">{e.nome}</div><div className="ls">{e.obs||"Verificar"}</div></div>
+                  <span className={`badge ${e.status==="reparo"?"by":"br"}`}>{e.status}</span></div>
+                </div>))}
+          </div>
+          <div className="card">
+            <div className="ctitle">⏰ Alarmes Ativos</div>
+            {alm.filter(a=>a.ativo).length===0
+              ?<div style={{color:"#333",fontSize:13}}>Nenhum alarme ativo</div>
+              :alm.filter(a=>a.ativo).map(a=>(
+                <div key={a.id} className="li" style={{borderColor:"#C9A84C33"}}><div className="lt">⏰ {a.desc}</div><div className="ls">{a.dh?.replace("T"," às ")}</div></div>))}
+          </div>
+        </>}
+
+        {/* CAIXA */}
+        {tab==="caixa"&&<Caixa notify={notify}/>}
+
+        {/* CALC */}
+        {tab==="calc"&&<Calc/>}
+
+        {/* IA */}
+        {tab==="ia"&&<IAPrecos/>}
+
+        {/* CLIENTES */}
+        {tab==="clis"&&<>
+          <div className="card">
+            <div className="ctitle">➕ Novo Cliente</div>
+            <label className="lbl">Nome</label>
+            <input className="inp" value={fCli.nome} onChange={e=>setFCli({...fCli,nome:e.target.value})}/>
+            <label className="lbl">Telefone</label>
+            <input className="inp" inputMode="tel" value={fCli.tel} onChange={e=>setFCli({...fCli,tel:e.target.value})}/>
+            <label className="lbl">Endereço</label>
+            <input className="inp" value={fCli.end} onChange={e=>setFCli({...fCli,end:e.target.value})}/>
+            <button className="btn btn-w" onClick={()=>{
+              if(!fCli.nome)return notify("Informe o nome");
+              setCli([...cli,{id:Date.now(),...fCli}]);
+              setFCli({nome:"",tel:"",end:""});
+              notify("Cliente cadastrado!");
+            }}>Cadastrar</button>
+          </div>
+          {cli.length===0&&<div className="empty"><div className="ei">👤</div>Nenhum cliente ainda</div>}
+          {cli.map(c=>(
+            <div key={c.id} className="li">
+              <div className="row"><div>
+                <div className="lt">👤 {c.nome}</div>
+                {c.tel&&<div className="ls">📞 {c.tel}</div>}
+                {c.end&&<div className="ls">📍 {c.end}</div>}
+              </div>
+              <button className="btn-o btn-sm" onClick={()=>{setCli(cli.filter(x=>x.id!==c.id));notify("Removido");}}>✕</button></div>
+            </div>))}
+        </>}
+
+        {/* CONTRATOS */}
+        {tab==="cons"&&<>
+          <div className="card">
+            <div className="ctitle">📋 Novo Contrato</div>
+            <label className="lbl">Cliente</label>
+            <select className="sel" value={fCon.cliId} onChange={e=>setFCon({...fCon,cliId:Number(e.target.value)})}>
+              <option value="">Selecione</option>
+              {cli.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+            <label className="lbl">Local do Evento</label>
+            <input className="inp" value={fCon.local} onChange={e=>setFCon({...fCon,local:e.target.value})}/>
+            <div className="g2">
+              <div><label className="lbl">Data</label><input className="inp" type="date" value={fCon.data} onChange={e=>setFCon({...fCon,data:e.target.value})}/></div>
+              <div><label className="lbl">Valor R$</label><input className="inp" type="number" value={fCon.valor} onChange={e=>setFCon({...fCon,valor:e.target.value})}/></div>
+            </div>
+            <label className="lbl">Tendas / Estrutura</label>
+            <input className="inp" value={fCon.tendas} onChange={e=>setFCon({...fCon,tendas:e.target.value})}/>
+            <label className="lbl">Observações</label>
+            <textarea className="ta" value={fCon.obs} onChange={e=>setFCon({...fCon,obs:e.target.value})}/>
+            <button className="btn btn-w" onClick={()=>{
+              if(!fCon.cliId||!fCon.local)return notify("Selecione cliente e local");
+              setCon([...con,{id:Date.now(),...fCon,status:"confirmado"}]);
+              setFCon({cliId:"",local:"",data:"",tendas:"",valor:"",obs:""});
+              notify("Contrato criado!");
+            }}>Criar Contrato</button>
+          </div>
+          {con.length===0&&<div className="empty"><div className="ei">📋</div>Nenhum contrato ainda</div>}
+          {con.map(c=>{const cl=cli.find(x=>x.id===c.cliId);return(
+            <div key={c.id} className="li">
+              <div className="row" style={{marginBottom:8}}><div className="lt">{cl?.nome||"—"}</div><span className={`badge ${c.status==="confirmado"?"bg":c.status==="cancelado"?"br":"by"}`}>{c.status}</span></div>
+              <div className="ls">📍 {c.local} · 📅 {c.data}</div>
+              <div className="ls">🏕️ {c.tendas} · 💰 R$ {c.valor}</div>
+              {c.obs&&<div className="ls">📝 {c.obs}</div>}
+              <div className="row" style={{marginTop:10}}>
+                <button className="btn btn-sm" onClick={()=>{setMdata({cli:cl?.nome,local:c.local,data:c.data,tendas:c.tendas,valor:c.valor,obs:c.obs});setModal("recibo");}}>🧾 Recibo</button>
+                <button className="btn-o btn-sm" onClick={()=>setCon(con.map(x=>x.id===c.id?{...x,status:x.status==="confirmado"?"cancelado":"confirmado"}:x))}>{c.status==="confirmado"?"Cancelar":"Reativar"}</button>
+                <button style={{background:"none",border:"none",color:"#333",cursor:"pointer"}} onClick={()=>setCon(con.filter(x=>x.id!==c.id))}>✕</button>
+              </div>
+            </div>);})}
+        </>}
+
+        {/* ESTOQUE */}
+        {tab==="ests"&&<>
+          <div className="card">
+            <div className="ctitle">🏕️ Adicionar Item</div>
+            <label className="lbl">Nome</label>
+            <input className="inp" value={fEst.nome} onChange={e=>setFEst({...fEst,nome:e.target.value})}/>
+            <div className="g2">
+              <div><label className="lbl">Quantidade</label><input className="inp" type="number" inputMode="numeric" value={fEst.qtd} onChange={e=>setFEst({...fEst,qtd:e.target.value})}/></div>
+              <div><label className="lbl">Mínimo</label><input className="inp" type="number" inputMode="numeric" value={fEst.min} onChange={e=>setFEst({...fEst,min:e.target.value})}/></div>
+            </div>
+            <label className="lbl">Status</label>
+            <select className="sel" value={fEst.status} onChange={e=>setFEst({...fEst,status:e.target.value})}>
+              <option value="ok">✅ OK</option>
+              <option value="reparo">🔧 Em reparo</option>
+              <option value="perigo">⚠️ Trocar (segurança)</option>
+            </select>
+            <label className="lbl">Observação</label>
+            <textarea className="ta" value={fEst.obs} onChange={e=>setFEst({...fEst,obs:e.target.value})}/>
+            <button className="btn btn-w" onClick={()=>{
+              if(!fEst.nome)return;
+              setEst([...est,{id:Date.now(),...fEst,qtd:Number(fEst.qtd),min:Number(fEst.min)}]);
+              setFEst({nome:"",qtd:"",min:"",status:"ok",obs:""});
+              notify("Item cadastrado!");
+            }}>Adicionar</button>
+          </div>
+          {est.length===0&&<div className="empty"><div className="ei">🏕️</div>Nenhuma tenda cadastrada</div>}
+          {est.map(e=>(
+            <div key={e.id} className="li" style={{borderColor:e.status==="perigo"?"#4A1A1A":e.status==="reparo"?"#3A2A00":"#2A2200"}}>
+              <div className="row" style={{marginBottom:6}}><div className="lt">{e.nome}</div><span className={`badge ${e.status==="ok"?"bg":e.status==="reparo"?"by":"br"}`}>{e.status}</span></div>
+              <div className="ls">Qtd: {e.qtd} · Mín: {e.min}</div>
+              {e.obs&&<div className="ls" style={{color:"#FF9800"}}>⚠️ {e.obs}</div>}
+              <div className="row" style={{marginTop:10}}>
+                <div className="rows">
+                  {["ok","reparo","perigo"].map(s=>(
+                    <button key={s} className="btn-o btn-sm" style={{fontSize:10,borderColor:s==="ok"?"#1A4A1A":s==="reparo"?"#3A3200":"#4A1A1A",color:s==="ok"?"#4CAF50":s==="reparo"?"#C9A84C":"#F44336"}}
+                      onClick={()=>setEst(est.map(x=>x.id===e.id?{...x,status:s}:x))}>{s}</button>))}
+                </div>
+                <button style={{background:"none",border:"none",color:"#333",cursor:"pointer"}} onClick={()=>setEst(est.filter(x=>x.id!==e.id))}>✕</button>
+              </div>
+            </div>))}
+        </>}
+
+        {/* ALARMES */}
+        {tab==="alms"&&<>
+          <div className="card">
+            <div className="ctitle">⏰ Novo Alarme</div>
+            <label className="lbl">Descrição</label>
+            <input className="inp" value={fAlm.desc} onChange={e=>setFAlm({...fAlm,desc:e.target.value})}/>
+            <label className="lbl">Data e Hora</label>
+            <input className="inp" type="datetime-local" value={fAlm.dh} onChange={e=>setFAlm({...fAlm,dh:e.target.value})}/>
+            <button className="btn btn-w" onClick={()=>{
+              if(!fAlm.desc||!fAlm.dh)return notify("Preencha todos os campos");
+              setAlm([...alm,{id:Date.now(),...fAlm,ativo:true}]);
+              setFAlm({desc:"",dh:""});
+              notify("Alarme criado!");
+            }}>Criar Alarme</button>
+          </div>
+          {alm.length===0&&<div className="empty"><div className="ei">⏰</div>Nenhum alarme ainda</div>}
+          {alm.map(a=>(
+            <div key={a.id} className="li" style={{borderColor:a.ativo?"#C9A84C33":"#1A1A1A"}}>
+              <div className="row">
+                <div><div className="lt">⏰ {a.desc}</div><div className="ls">{a.dh?.replace("T"," às ")}</div></div>
+                <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
+                  <span className={`badge ${a.ativo?"bg":"br"}`}>{a.ativo?"Ativo":"Inativo"}</span>
+                  <button className="btn-o btn-sm" onClick={()=>setAlm(alm.map(x=>x.id===a.id?{...x,ativo:!x.ativo}:x))}>{a.ativo?"Pausar":"Ativar"}</button>
+                  <button style={{background:"none",border:"none",color:"#333",cursor:"pointer",fontSize:11}} onClick={()=>setAlm(alm.filter(x=>x.id!==a.id))}>✕ excluir</button>
+                </div>
+              </div>
+            </div>))}
+        </>}
+
+        {/* FOTOS */}
+        {tab==="fots"&&<>
+          <div className="card">
+            <div className="ctitle">📸 Fotos de Eventos</div>
+            <div className="uparea" onClick={()=>document.getElementById("fi").click()}>
+              <div style={{fontSize:32,marginBottom:8}}>📷</div>
+              <div>Toque para adicionar foto</div>
+            </div>
+            <input id="fi" type="file" accept="image/*" multiple style={{display:"none"}} onChange={e=>{
+              Array.from(e.target.files).forEach(f=>{
+                const r=new FileReader();
+                r.onload=ev=>setFot(p=>[...p,{id:Date.now()+Math.random(),url:ev.target.result,data:new Date().toLocaleDateString("pt-BR")}]);
+                r.readAsDataURL(f);
+              });
+              notify(`${e.target.files.length} foto(s) adicionada(s)!`);
+            }}/>
+          </div>
+          {fot.length===0&&<div className="empty"><div className="ei">📭</div>Nenhuma foto ainda</div>}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            {fot.map(f=>(
+              <div key={f.id} style={{position:"relative",borderRadius:10,overflow:"hidden",border:"1px solid #2A2200"}}>
+                <img src={f.url} alt="" style={{width:"100%",height:140,objectFit:"cover",display:"block"}}/>
+                <div style={{padding:"6px 10px",background:"#161616",fontSize:11,color:"#444"}}>{f.data}</div>
+                <button style={{position:"absolute",top:6,right:6,background:"#000000BB",border:"none",color:"#fff",borderRadius:"50%",width:24,height:24,cursor:"pointer",fontSize:12,lineHeight:"24px"}} onClick={()=>setFot(fot.filter(x=>x.id!==f.id))}>✕</button>
+              </div>))}
+          </div>
+        </>}
+
+        {/* RECIBO */}
+        {tab==="rec"&&<>
+          <div className="card">
+            <div className="ctitle">🧾 Recibo por Contrato</div>
+            {con.length===0
+              ?<div style={{color:"#444",fontSize:13}}>Cadastre contratos para gerar recibo</div>
+              :<select className="sel" onChange={e=>{const c=con.find(x=>x.id==e.target.value);if(!c)return;const cl=cli.find(x=>x.id===c.cliId);setMdata({cli:cl?.nome,local:c.local,data:c.data,tendas:c.tendas,valor:c.valor,obs:c.obs});}}>
+                <option value="">Selecione o contrato</option>
+                {con.map(c=>{const cl=cli.find(x=>x.id===c.cliId);return<option key={c.id} value={c.id}>{cl?.nome||"—"} — {c.local}</option>;})}
+              </select>}
+            {mdata&&<button className="btn btn-w" onClick={()=>setModal("recibo")}>🖨️ Visualizar Recibo</button>}
+          </div>
+          <div className="card">
+            <div className="ctitle">📐 Recibo Manual</div>
+            {[{l:"Cliente",k:"cli"},{l:"Local",k:"local"},{l:"Data",k:"data"},{l:"Tendas",k:"tendas"},{l:"Valor R$",k:"valor"},{l:"Observações",k:"obs"}].map(f=>(
+              <div key={f.k}>
+                <label className="lbl">{f.l}</label>
+                <input className="inp" onChange={e=>setMdata(p=>({...(p||{}),[f.k]:e.target.value}))}/>
+              </div>))}
+            <button className="btn btn-w" onClick={()=>setModal("recibo")}>🖨️ Gerar Recibo</button>
+          </div>
+        </>}
+
+        <div style={{height:28}}/>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
